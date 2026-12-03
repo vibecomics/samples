@@ -42,7 +42,7 @@ function formatRow(base, title, [ext, label, note], file) {
 }
 
 function card(folder, sample) {
-  const base = `${encodeURIComponent(folder)}/`;
+  const base = `comics/${encodeURIComponent(folder)}/`;
   const image = el('img', {
     width: sample.cover.width,
     height: sample.cover.height,
@@ -89,11 +89,11 @@ async function show() {
   const gallery = document.querySelector('[data-gallery]');
   const status = gallery.querySelector('[data-status]');
   try {
-    const folders = await getJson('samples.json');
+    const folders = await getJson('comics/samples.json');
     // One broken folder should not hide the others.
     const results = await Promise.allSettled(
       folders.map(async (folder) =>
-        card(folder, await getJson(`${encodeURIComponent(folder)}/metadata.json`))
+        card(folder, await getJson(`comics/${encodeURIComponent(folder)}/metadata.json`))
       )
     );
     const cards = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);

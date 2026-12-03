@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Build the gallery from the sample folders.
+"""Build the published site from the comics folder into _site/.
 
-A sample is a folder holding one .cbz (and usually a .pdf and .epub of the same book).
-For each one this writes, inside that folder:
+A comic is a folder in comics/ holding one .cbz, usually a .pdf and .epub of the same book,
+and optionally a metadata.json (title, volume, description, previewPages) written by hand.
+Each one is copied to _site/comics/<folder>/ together with what is generated from it:
 
-  metadata.json   title, description and the like. Edit by hand; a rebuild keeps your edits.
-  cover.webp    the gallery thumbnail
-  share.jpg     the link preview image
-  preview-N.webp the pages that fan out from the cover in the gallery
+  metadata.json    your fields, plus the page count, cover, previews and file sizes
+  cover.webp       the gallery thumbnail
+  share.jpg        the link preview image
+  preview-N.webp   the pages that fan out from the cover in the gallery
   pages/NNN.webp, index.html   the online reader
 
-and at the top level samples.json, the list of folders. The gallery (index.html, written by
-hand) reads that list and then each folder's metadata.json.
+_site/comics/samples.json lists the folders. The gallery (index.html, written by hand) reads
+that list and then each comic's metadata.json. Nothing outside _site/ is changed.
 
 Usage: pip install pillow && python3 scripts/build.py
 """
@@ -29,6 +30,8 @@ from urllib.parse import quote
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
+COMICS = ROOT / "comics"
+OUT = ROOT / "_site"
 SITE = "https://vibecomics.github.io/samples/"
 FORMATS = [
     ("pdf", "PDF", "Opens in any browser, and prints well."),
@@ -64,7 +67,7 @@ def size_label(path):
     return f"{path.stat().st_size / 1_000_000:.0f} MB"
 
 
-def load_sample(folder):
+def load_sample(folder, out):
     archives = sorted(folder.glob("*.cbz"))
     if len(archives) != 1:
         raise SystemExit(f"{folder.name}: expected exactly one .cbz, found {len(archives)}")
@@ -97,13 +100,10 @@ def load_sample(folder):
         )
         picks = [n for n in picks if 0 < n < len(names)]
         data["previewPages"] = picks
-        for old in folder.glob("preview-*.webp"):
-            old.unlink()
         previews = {}
 
-        pages_dir = folder / "pages"
-        shutil.rmtree(pages_dir, ignore_errors=True)
-        pages_dir.mkdir()
+        pages_dir = out / "pages"
+        pages_dir.mkdir(parents=True)
 
         sizes = []
         for number, name in enumerate(names):
@@ -114,27 +114,29 @@ def load_sample(folder):
             if number in picks:
                 small = resized(image, 720)
                 file = f"preview-{number}.webp"
-                small.save(folder / file, quality=80, method=6)
+                small.save(out / file, quality=80, method=6)
                 previews[number] = {
                     "page": number, "file": file, "width": small.width, "height": small.height
                 }
             if number == 0:
-                resized(image, 640).save(folder / "cover.webp", quality=82, method=6)
+                resized(image, 640).save(out / "cover.webp", quality=82, method=6)
                 # Link previews are landscape, so the cover is cropped around its title.
                 wide = resized(image, 1200)
                 wide.crop((0, 0, wide.width, min(wide.height, 630))).save(
-                    folder / "share.jpg", quality=85
+                    out / "share.jpg", quality=85
                 )
 
-    # Everything the gallery shows about this book. The last four are rewritten by each build.
-    cover = Image.open(folder / "cover.webp")
+    # Everything the gallery shows about this book.
+    cover = Image.open(out / "cover.webp")
     data["pageCount"] = len(sizes)
     data["previews"] = [previews[n] for n in picks]
     data["cover"] = {"file": "cover.webp", "width": cover.width, "height": cover.height}
     data["files"] = {
         ext: {"name": path.name, "size": path.stat().st_size} for ext, path in files.items()
     }
-    config.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    for path in files.values():
+        shutil.copy2(path, out / path.name)
+    (out / "metadata.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     return {**data, "folder": folder.name, "files": files, "pages": sizes}
 
 
@@ -208,25 +210,32 @@ def reader(s):
       <section class="pages" aria-label="Read online">
 {pages}
       </section>
-      <p class="end"><a class="btn btn-yellow" href="../">More samples</a></p>
+      <p class="end"><a class="btn btn-yellow" href="../../">More samples</a></p>
     </main>"""
-    url = f"{SITE}{quote(s['folder'])}/"
+    url = f"{SITE}comics/{quote(s['folder'])}/"
     return page_shell(f"{s['title']} | VibeComics samples", s["description"], url,
-                      url + "share.jpg", "../", body)
+                      url + "share.jpg", "../../", body)
 
 
 def main():
     folders = sorted(
-        (d for d in ROOT.iterdir() if d.is_dir() and any(d.glob("*.cbz"))),
+        (d for d in COMICS.iterdir() if d.is_dir() and not d.name.startswith(".")),
         key=lambda d: natural(d.name),
     )
+    shutil.rmtree(OUT, ignore_errors=True)
+    (OUT / "comics").mkdir(parents=True)
+    shutil.copy2(ROOT / "index.html", OUT / "index.html")
+    shutil.copytree(ROOT / "assets", OUT / "assets")
     for folder in folders:
-        s = load_sample(folder)
-        (folder / "index.html").write_text(reader(s))
+        out = OUT / "comics" / folder.name
+        s = load_sample(folder, out)
+        (out / "index.html").write_text(reader(s))
         print(f"{folder.name}: {len(s['pages'])} pages")
     # A static site cannot list its folders, so the gallery needs their names.
     names = [folder.name for folder in folders]
-    (ROOT / "samples.json").write_text(json.dumps(names, indent=2, ensure_ascii=False) + "\n")
+    (OUT / "comics" / "samples.json").write_text(
+        json.dumps(names, indent=2, ensure_ascii=False) + "\n"
+    )
 
 
 if __name__ == "__main__":
