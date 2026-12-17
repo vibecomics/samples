@@ -1,0 +1,143 @@
+/* Colours and lettering follow the home page at vibecomics.github.io. */
+:root {
+  --bg: #10131f;
+  --bg2: #181d30;
+  --ink: #14161f;
+  --paper: #fffdf7;
+  --text: #f4f2ea;
+  --muted: #bcc1d8;
+  --line: #2b3150;
+  --blue: #2f5bff;
+  --yellow: #ffd23e;
+  --display: 'Bangers', 'Archivo', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  color: var(--text);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.55;
+}
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, p { margin: 0; }
+a { color: inherit; }
+a:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.nav, main { max-width: 1120px; margin-inline: auto; padding-inline: 18px; }
+main { padding-bottom: 48px; }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 16px; }
+.brand { font-size: 21px; font-weight: 900; text-decoration: none; }
+.nav-links { display: flex; align-items: center; gap: 18px; font-size: 15px; font-weight: 700; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 3px 4px 0 #000;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 5px 0 #000; }
+.btn-blue { background: var(--blue); color: #fff; }
+.btn-yellow { background: var(--yellow); color: var(--ink); }
+.btn-paper { background: var(--paper); color: var(--ink); }
+.hero { max-width: 70ch; margin: 0 auto; padding-block: 20px 34px; text-align: center; color: var(--muted); font-size: 17px; }
+h1 { margin-bottom: 10px; color: var(--text); font-size: clamp(32px, 5vw, 54px); font-weight: 900; line-height: 1.06; text-wrap: balance; }
+h1 em { color: var(--yellow); font-style: normal; }
+.gallery { display: grid; gap: 28px; }
+.card {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: 28px;
+  padding: 20px;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+/* The cover and a few pages. Touch and narrow screens show the pages as a row under the cover. */
+.fan { display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 8px; }
+.cover { grid-column: 1 / -1; display: block; }
+.cover img { width: 100%; border: 5px solid var(--paper); border-radius: 8px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
+.peek { display: block; }
+.peek img { width: 100%; border: 3px solid var(--paper); border-radius: 6px; }
+
+/* Wide screens put the text on the left and the book on the right. */
+@media (min-width: 901px) {
+  .card { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+  .card .fan { grid-column: 2; grid-row: 1; }
+  .card .info { grid-column: 1; grid-row: 1; }
+}
+
+/* With a mouse, the pages sit behind the cover and fan out to its left, over the text. */
+@media (hover: hover) and (min-width: 901px) {
+  /* The wide gap is where the resting pages show, between the text and the cover. */
+  .card { column-gap: 140px; }
+  .fan { display: block; position: relative; align-self: start; z-index: 1; }
+  .fan:hover, .fan:focus-within { z-index: 30; }
+  .cover { position: relative; z-index: 10; }
+  .peek {
+    /* Steps away from the cover: the first page travels furthest, so they read left to right. */
+    --k: calc(var(--n) + 1 - var(--i));
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: calc(10 - var(--k));
+    transform-origin: 50% 100%;
+    transform: translate(calc(var(--k) * -18px), 0) rotate(calc(var(--k) * -1.2deg)) scale(0.96);
+    /* A short pause before closing, so a stray pointer does not snap the fan shut. */
+    transition: transform 0.3s ease 0.15s;
+  }
+  .peek img { border-width: 5px; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
+  .fan:hover .peek,
+  .fan:focus-within .peek {
+    /* Spread by 38% of a page each, or less if the card is too narrow for that. */
+    --x: calc(var(--k) * -1 * min(38%, (100cqw - 112%) / var(--n)));
+    transform: translate(var(--x), calc(var(--k) * 5px)) rotate(calc(var(--k) * -2.5deg)) scale(0.94);
+    transition-delay: 0s;
+  }
+  .fan .peek:hover,
+  .fan .peek:focus-visible {
+    z-index: 20;
+    transform: translate(var(--x), 0) scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek { transition: none !important; }
+}
+.card h2 { margin-bottom: 4px; font-family: var(--display); font-size: clamp(28px, 3.4vw, 40px); font-weight: 400; letter-spacing: 0.03em; line-height: 1.1; }
+.card h2 a { text-decoration: none; }
+.blurb { margin-bottom: 18px; color: var(--muted); }
+.formats { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.formats li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.formats p { color: var(--muted); font-size: 14px; }
+.size { margin-left: 8px; color: var(--muted); font-size: 13px; }
+.actions { display: flex; gap: 10px; }
+.downloads { max-width: 700px; margin: 0 auto 40px; }
+.pages { display: grid; gap: 18px; max-width: 700px; margin: 0 auto; }
+.pages img { scroll-margin-top: 12px; width: 100%; background: var(--paper); border-radius: 6px; }
+.end { margin-top: 32px; text-align: center; }
+@media (max-width: 900px) {
+  .card { grid-template-columns: minmax(0, 1fr); }
+  .fan { justify-self: center; max-width: 340px; }
+}
+.status { color: var(--muted); text-align: center; }
