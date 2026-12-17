@@ -49,6 +49,15 @@ main { padding-bottom: 48px; }
 .btn-blue { background: var(--blue); color: #fff; }
 .btn-yellow { background: var(--yellow); color: var(--ink); }
 .btn-paper { background: var(--paper); color: var(--ink); }
+/* Draws the eye to "Make your own" when the page is showing just one comic, not the full gallery. */
+.cta-highlight { animation: cta-pulse 1.6s ease-in-out infinite; }
+@keyframes cta-pulse {
+  0%, 100% { box-shadow: 3px 4px 0 #000; }
+  50% { box-shadow: 3px 4px 0 #000, 0 0 0 6px rgba(255, 210, 62, 0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta-highlight { animation: none; box-shadow: 3px 4px 0 #000, 0 0 0 6px rgba(255, 210, 62, 0.4); }
+}
 .hero { max-width: 70ch; margin: 0 auto; padding-block: 20px 34px; text-align: center; color: var(--muted); font-size: 17px; }
 h1 { margin-bottom: 10px; color: var(--text); font-size: clamp(32px, 5vw, 54px); font-weight: 900; line-height: 1.06; text-wrap: balance; }
 h1 em { color: var(--yellow); font-style: normal; }

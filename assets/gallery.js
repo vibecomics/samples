@@ -113,7 +113,10 @@ async function show() {
     for (const r of results) if (r.status === 'rejected') console.error(r.reason);
     if (!cards.length) throw new Error('No samples could be loaded');
     const children = cards.map(([, c]) => c);
-    if (shown !== folders) {
+    const single = shown !== folders;
+    document.querySelector('.hero').hidden = single;
+    document.querySelector('.nav-links .btn').classList.toggle('cta-highlight', single);
+    if (single) {
       const [, only] = cards[0];
       document.title = `${only.querySelector('h2 a').textContent} — Sample comics made with VibeComics`;
       children.unshift(el('a', { className: 'btn btn-paper back', href: '#', textContent: '← All samples' }));
